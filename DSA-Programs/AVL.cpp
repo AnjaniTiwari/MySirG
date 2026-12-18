@@ -11,12 +11,13 @@ class AVL {
 	Node* createNode(int data);
 	void setHeight(Node*& tmp);
 	void balance(Node*& tmp, int data, bool flag);
+	void delBalance(Node*& tmp);
 	void insertAVL(Node*& root, int data);
 	void preOrder(Node* tmp);
 	void inOrder(Node* tmp);
 	void postOrder(Node* tmp);
 	Node* deleteAVLNode(Node*& root, int data);
-	void goMaxNode(Node** tmp);
+	void setMaxNode(Node** tmp, int& rootData);
 	void recCopy(Node** root, Node** cpyRoot);
 	void LRotation(Node*& root);
 	void RRotation(Node*& root);
@@ -108,7 +109,9 @@ int AVL::maxHeight(Node* tmp) {
 }
 
 void AVL::balance(Node*& tmp, int data, bool flag = false) {
-	if(!flag) {
+	if(!tmp->left && !tmp->right)
+    	tmp->height = 0;
+	else if(!flag) {
 		//left insert
 		if(!tmp->right && tmp->left->height+1 < 2)
 			tmp->height = tmp->left->height+1;
@@ -200,9 +203,62 @@ void AVL::traversal() {
 	postOrder(root);
 }
 
-void AVL::goMaxNode(Node** tmp) {
-	while((*tmp)->right != NULL && (*tmp)->right->right != NULL)
-    	(*tmp) = (*tmp)->right;
+void AVL::setMaxNode(Node** tmp, int& rootData) {
+	if((*tmp)->right != NULL && (*tmp)->right->right != NULL) {
+		setMaxNode(&(*tmp)->right, rootData);
+		delBalance(*tmp);
+	}
+	else {
+		rootData = (*tmp)->right->data;
+		Node* tmp2 = (*tmp)->right;
+		(*tmp)->right = tmp2->left;
+		delete tmp2;
+    }
+}
+
+void AVL::delBalance(Node*& root) {
+	if(root) {
+		if(!root->left && !root->right)
+			root->height = 0;
+		else if(root->left && !root->right) {
+			if(root->height > 1) {
+                if(!root->left->left) {
+                	Node* tmp2 = root->left->right;
+					root->left->right = tmp2->left;
+					tmp2->left = root->left;
+					tmp2->left->height = maxHeight(tmp2->left)+1;
+					root->left = tmp2;
+					tmp2->height = maxHeight(tmp2)+1;;
+                }
+				RRotation(root);
+			}
+		}
+		else if(root->right && !root->left) {
+
+			if(root->height > 1) {
+				if(!root->right->right) {
+					Node* tmp2 = root->right->left;
+					root->right->left = tmp2->right;
+					tmp2->right = root->right;
+					tmp2->right->height = maxHeight(tmp2->right)+1;
+					root->right = tmp2;
+					root->right->height = maxHeight(root->right)+1;
+				}
+				LRotation(root);
+			}
+		}
+		else {
+			if(root->left->height-root->right->height >= -1 && root->left->height-root->right->height <= 1) {
+            	root->height = maxHeight(root)+1;
+			}
+			else {
+				if(root->left->height > root->right->height)
+					RRotation(root);
+				else
+					LRotation(root);
+			}
+		}
+	}
 }
 
 Node* AVL::deleteAVLNode(Node*& root, int data) {
@@ -212,9 +268,11 @@ Node* AVL::deleteAVLNode(Node*& root, int data) {
 	}
 	if(data < root->data) {
 		deleteAVLNode(root->left, data);
+		delBalance(root);
 	}
 	else if(data > root->data) {
-        deleteAVLNode(root->right, data);
+		deleteAVLNode(root->right, data);
+		delBalance(root);
 	}
 	else {
 		if(root->left == NULL && root->right == NULL) {
@@ -226,37 +284,27 @@ Node* AVL::deleteAVLNode(Node*& root, int data) {
 			if(!tmp->left && !tmp->right) {
 				tmp->right = root->right;
 				delete root;
+				tmp->height = maxHeight(tmp)+1;
 				root = tmp;
 			}
 			else if(!tmp->right) {
 				tmp->right = root->right;
 				delete root;
-                root = tmp;
+				tmp->height = maxHeight(tmp)+1;
+				root = tmp;
 			}
 			else {
-				goMaxNode(&tmp);
-				if(!tmp->right->left) {
-					tmp->right->left = root->left;
-					tmp->right->right = root->right;
-					delete root;
-					root = tmp->right;
-					tmp->right = NULL;
-				}
-				else {
-					Node* tmp2 = tmp->right->left;
-					tmp->right->left = root->left;
-					tmp->right->right = root->right;
-                    delete root;
-                    root = tmp->right;
-					tmp->right = tmp2;
-                }
+				setMaxNode(&tmp, root->data);
+				tmp->height = maxHeight(tmp)+1;
             }
 		}
 		else {
 			Node* tmp = root->right;
 			delete root;
+			tmp->height = maxHeight(tmp)+1;
 			root = tmp;
 		}
+		delBalance(root);
 	}
 	return root;
 }
@@ -283,33 +331,35 @@ Node* AVL::search(int data) {
 
 int main() {
 	AVL obj;
+	obj.insert(1);
+	obj.insert(2);
 	obj.insert(3);
-	obj.insert(2);
-	obj.insert(2);
-	obj.insert(17);
-	obj.insert(16);
-	obj.insert(15);
-	obj.insert(14);
-	obj.insert(13);
-	obj.insert(12);
-	obj.insert(11);
-	obj.insert(10);
-	obj.insert(9);
-	obj.insert(8);
+	obj.insert(4);
+	obj.insert(5);
+	obj.insert(6);
 	obj.insert(7);
+	obj.insert(8);
+	obj.insert(9);
+	obj.insert(10);
+	obj.insert(11);
+	obj.insert(12);
+	obj.insert(13);
+	obj.insert(14);
 
-//	obj.deleteNode(10);
-//	obj.deleteNode(9);
-//	obj.deleteNode(8);
-//	obj.deleteNode(7);
-//	obj.deleteNode(6);
-//	obj.deleteNode(5);
-//	obj.deleteNode(4);
-//	obj.deleteNode(3);
-//	obj.deleteNode(16);
-//	obj.deleteNode(4);
-//	obj.deleteNode(3);
-
+	obj.deleteNode(13);
+	obj.deleteNode(14);
+	obj.deleteNode(12);
+	obj.deleteNode(10);
+	obj.deleteNode(9);
+	obj.deleteNode(8);
+	obj.deleteNode(11);
+	obj.deleteNode(5);
+	obj.deleteNode(6);
+	obj.deleteNode(7);
+	obj.deleteNode(4);
+	obj.deleteNode(1);
+	obj.deleteNode(2);
+	obj.deleteNode(3);
 //	obj.traversal();
 	AVL obj2;
 	obj2 = obj;
